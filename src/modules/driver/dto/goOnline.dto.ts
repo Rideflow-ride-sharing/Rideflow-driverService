@@ -10,3 +10,4 @@ export class GoOnlineDto {
   vehicleType: string;
 }
 
+
