@@ -1,13 +1,13 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document } from 'mongoose';
+import { Document, Types, Schema as MongooseSchema } from 'mongoose';
 import { DriverStatus } from '../../../common/constants';
 
 export type DriverStateDocument = DriverState & Document;
 
 @Schema({ timestamps: true })
 export class DriverState {
-  @Prop({ required: true, unique: true, index: true })
-  driverId: string;
+  @Prop({ type: MongooseSchema.Types.ObjectId, required: true, unique: true, index: true })
+  driverId: Types.ObjectId | string;
 
   @Prop({
     required: true,

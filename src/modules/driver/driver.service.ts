@@ -54,7 +54,7 @@ export class DriverService {
     }
 
     const result = {
-      driverId: driverState.driverId,
+      driverId: driverState.driverId.toString(),
       status: driverState.status,
       vehicleType: driverState.vehicleType,
       activeTripId: driverState.activeTripId,
@@ -62,10 +62,10 @@ export class DriverService {
     };
 
     // Cache driver status
-    await this.cacheService.setDriverStatus(driverState.driverId, result);
+    await this.cacheService.setDriverStatus(driverState.driverId.toString(), result);
 
     // Publish event
-    await this.eventPublisher.publishDriverWentOnline(driverState.driverId, data.vehicleType);
+    await this.eventPublisher.publishDriverWentOnline(driverState.driverId.toString(), data.vehicleType);
 
     return result;
   }
@@ -96,7 +96,7 @@ export class DriverService {
     await driverState.save();
 
     const result = {
-      driverId: driverState.driverId,
+      driverId: driverState.driverId.toString(),
       status: driverState.status,
       vehicleType: driverState.vehicleType,
       activeTripId: driverState.activeTripId,
@@ -104,11 +104,11 @@ export class DriverService {
     };
 
     // Invalidate cache and update
-    await this.cacheService.invalidateDriverStatus(driverState.driverId);
-    await this.cacheService.setDriverStatus(driverState.driverId, result);
+    await this.cacheService.invalidateDriverStatus(driverState.driverId.toString());
+    await this.cacheService.setDriverStatus(driverState.driverId.toString(), result);
 
     // Publish event
-    await this.eventPublisher.publishDriverWentOffline(driverState.driverId);
+    await this.eventPublisher.publishDriverWentOffline(driverState.driverId.toString());
 
     return result;
   }
@@ -132,7 +132,7 @@ export class DriverService {
     }
 
     const result = {
-      driverId: driverState.driverId,
+      driverId: driverState.driverId.toString(),
       status: driverState.status,
       vehicleType: driverState.vehicleType,
       activeTripId: driverState.activeTripId,
@@ -151,35 +151,32 @@ export class DriverService {
       'Driver Service - assignTrip',
     );
 
-    const driverState = await this.driverStateModel.findOne({
-      driverId: data.driverId,
-    });
+    const driverState = await this.driverStateModel.findOneAndUpdate(
+      { 
+        driverId: data.driverId, 
+        status: DriverStatus.ONLINE,
+        activeTripId: null 
+      },
+      {
+        $set: {
+          status: DriverStatus.ON_TRIP,
+          activeTripId: data.tripId,
+          updatedAt: new Date()
+        }
+      },
+      { new: true }
+    );
 
     if (!driverState) {
-      throw new NotFoundException(ErrorMessages.DRIVER_NOT_FOUND);
-    }
-
-    if (driverState.status !== DriverStatus.ONLINE) {
-      throw new BadRequestException(ErrorMessages.DRIVER_NOT_ONLINE);
-    }
-
-    if (driverState.activeTripId) {
-      throw new ConflictException(ErrorMessages.TRIP_ALREADY_ASSIGNED);
-    }
-
-    // Validate state transition
-    const validTransitions = ValidDriverTransitions[driverState.status] || [];
-    if (!validTransitions.includes(DriverStatus.ON_TRIP)) {
+      const current = await this.driverStateModel.findOne({ driverId: data.driverId });
+      if (!current) throw new NotFoundException(ErrorMessages.DRIVER_NOT_FOUND);
+      if (current.status !== DriverStatus.ONLINE) throw new BadRequestException(ErrorMessages.DRIVER_NOT_ONLINE);
+      if (current.activeTripId) throw new ConflictException(ErrorMessages.TRIP_ALREADY_ASSIGNED);
       throw new BadRequestException(ErrorMessages.INVALID_STATE_TRANSITION);
     }
 
-    driverState.status = DriverStatus.ON_TRIP;
-    driverState.activeTripId = data.tripId;
-    driverState.updatedAt = new Date();
-    await driverState.save();
-
     const result = {
-      driverId: driverState.driverId,
+      driverId: driverState.driverId.toString(),
       status: driverState.status,
       vehicleType: driverState.vehicleType,
       activeTripId: driverState.activeTripId,
@@ -187,11 +184,11 @@ export class DriverService {
     };
 
     // Invalidate cache and update
-    await this.cacheService.invalidateDriverStatus(driverState.driverId);
-    await this.cacheService.setDriverStatus(driverState.driverId, result);
+    await this.cacheService.invalidateDriverStatus(driverState.driverId.toString());
+    await this.cacheService.setDriverStatus(driverState.driverId.toString(), result);
 
     // Publish event
-    await this.eventPublisher.publishTripAssigned(driverState.driverId, data.tripId);
+    await this.eventPublisher.publishTripAssigned(driverState.driverId.toString(), data.tripId);
 
     return result;
   }
@@ -232,7 +229,7 @@ export class DriverService {
     await driverState.save();
 
     const result = {
-      driverId: driverState.driverId,
+      driverId: driverState.driverId.toString(),
       status: driverState.status,
       vehicleType: driverState.vehicleType,
       activeTripId: driverState.activeTripId,
@@ -240,11 +237,11 @@ export class DriverService {
     };
 
     // Invalidate cache and update
-    await this.cacheService.invalidateDriverStatus(driverState.driverId);
-    await this.cacheService.setDriverStatus(driverState.driverId, result);
+    await this.cacheService.invalidateDriverStatus(driverState.driverId.toString());
+    await this.cacheService.setDriverStatus(driverState.driverId.toString(), result);
 
     // Publish event
-    await this.eventPublisher.publishTripReleased(driverState.driverId, data.tripId);
+    await this.eventPublisher.publishTripReleased(driverState.driverId.toString(), data.tripId);
 
     return result;
   }
